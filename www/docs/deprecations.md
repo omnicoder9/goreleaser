@@ -43,6 +43,36 @@ PS: Don't forget to add it to cmd/mcp.go as well!
 
 -->
 
+### builds.targets
+
+> since v2.15
+
+The target separator for Go builds is now `-` instead of `_`, to make it
+consistent with the other builders (Rust, Zig, Deno, Bun, etc.).
+
+The old `_` form is still accepted, but will be removed in a future
+major release.
+
+=== "Before"
+
+    ```yaml
+    builds:
+      - targets:
+          - linux_amd64_v1
+          - darwin_arm64
+          - linux_arm_6
+    ```
+
+=== "After"
+
+    ```yaml
+    builds:
+      - targets:
+          - linux-amd64-v1
+          - darwin-arm64
+          - linux-arm-6
+    ```
+
 ### furies
 
 > since v2.14

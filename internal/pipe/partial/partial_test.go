@@ -33,9 +33,9 @@ func TestRun(t *testing.T) {
 			Dist: "dist",
 		}, testctx.Partial)
 
-		t.Setenv("TARGET", "windows_arm64")
+		t.Setenv("TARGET", "windows-arm64")
 		require.NoError(t, pipe.Run(ctx))
-		require.Equal(t, "windows_arm64", ctx.PartialTarget)
+		require.Equal(t, "windows-arm64", ctx.PartialTarget)
 	})
 	t.Run("no target", func(t *testing.T) {
 		ctx := testctx.WrapWithCfg(t.Context(), config.Project{
@@ -53,7 +53,7 @@ func TestRun(t *testing.T) {
 		t.Setenv("GGOOS", "windows")
 		t.Setenv("GGOARCH", "arm64")
 		require.NoError(t, pipe.Run(ctx))
-		require.Equal(t, "windows_arm64", ctx.PartialTarget)
+		require.Equal(t, "windows-arm64", ctx.PartialTarget)
 	})
 	t.Run("custom GGOARM", func(t *testing.T) {
 		ctx := testctx.WrapWithCfg(t.Context(), config.Project{
@@ -65,12 +65,12 @@ func TestRun(t *testing.T) {
 		t.Setenv("GGOARCH", "arm")
 		t.Run("default", func(t *testing.T) {
 			require.NoError(t, pipe.Run(ctx))
-			require.Equal(t, "linux_arm", ctx.PartialTarget)
+			require.Equal(t, "linux-arm", ctx.PartialTarget)
 		})
 		t.Run("default", func(t *testing.T) {
 			t.Setenv("GGOARM", "7")
 			require.NoError(t, pipe.Run(ctx))
-			require.Equal(t, "linux_arm_7", ctx.PartialTarget)
+			require.Equal(t, "linux-arm-7", ctx.PartialTarget)
 		})
 	})
 	t.Run("custom GGOARM64", func(t *testing.T) {
@@ -83,12 +83,12 @@ func TestRun(t *testing.T) {
 		t.Setenv("GGOARCH", "arm64")
 		t.Run("default", func(t *testing.T) {
 			require.NoError(t, pipe.Run(ctx))
-			require.Equal(t, "linux_arm64", ctx.PartialTarget)
+			require.Equal(t, "linux-arm64", ctx.PartialTarget)
 		})
 		t.Run("default", func(t *testing.T) {
 			t.Setenv("GGOARM64", "v9.0")
 			require.NoError(t, pipe.Run(ctx))
-			require.Equal(t, "linux_arm64_v9.0", ctx.PartialTarget)
+			require.Equal(t, "linux-arm64-v9.0", ctx.PartialTarget)
 		})
 	})
 	t.Run("custom GGOAMD64", func(t *testing.T) {
@@ -101,12 +101,12 @@ func TestRun(t *testing.T) {
 		t.Setenv("GGOARCH", "amd64")
 		t.Run("default", func(t *testing.T) {
 			require.NoError(t, pipe.Run(ctx))
-			require.Equal(t, "linux_amd64", ctx.PartialTarget)
+			require.Equal(t, "linux-amd64", ctx.PartialTarget)
 		})
 		t.Run("default", func(t *testing.T) {
 			t.Setenv("GGOAMD64", "v4")
 			require.NoError(t, pipe.Run(ctx))
-			require.Equal(t, "linux_amd64_v4", ctx.PartialTarget)
+			require.Equal(t, "linux-amd64-v4", ctx.PartialTarget)
 		})
 	})
 	t.Run("custom GGOMIPS", func(t *testing.T) {
@@ -121,12 +121,12 @@ func TestRun(t *testing.T) {
 				t.Setenv("GGOARCH", mips)
 				t.Run("default", func(t *testing.T) {
 					require.NoError(t, pipe.Run(ctx))
-					require.Equal(t, "linux_"+mips, ctx.PartialTarget)
+					require.Equal(t, "linux-"+mips, ctx.PartialTarget)
 				})
 				t.Run("default", func(t *testing.T) {
 					t.Setenv("GGOMIPS", "softfloat")
 					require.NoError(t, pipe.Run(ctx))
-					require.Equal(t, "linux_"+mips+"_softfloat", ctx.PartialTarget)
+					require.Equal(t, "linux-"+mips+"-softfloat", ctx.PartialTarget)
 				})
 			})
 		}
@@ -141,12 +141,12 @@ func TestRun(t *testing.T) {
 		t.Setenv("GGOARCH", "386")
 		t.Run("default", func(t *testing.T) {
 			require.NoError(t, pipe.Run(ctx))
-			require.Equal(t, "linux_386", ctx.PartialTarget)
+			require.Equal(t, "linux-386", ctx.PartialTarget)
 		})
 		t.Run("default", func(t *testing.T) {
 			t.Setenv("GGO386", "softfloat")
 			require.NoError(t, pipe.Run(ctx))
-			require.Equal(t, "linux_386_softfloat", ctx.PartialTarget)
+			require.Equal(t, "linux-386-softfloat", ctx.PartialTarget)
 		})
 	})
 	t.Run("custom GGOPPC64", func(t *testing.T) {
@@ -159,12 +159,12 @@ func TestRun(t *testing.T) {
 		t.Setenv("GGOARCH", "ppc64")
 		t.Run("default", func(t *testing.T) {
 			require.NoError(t, pipe.Run(ctx))
-			require.Equal(t, "linux_ppc64", ctx.PartialTarget)
+			require.Equal(t, "linux-ppc64", ctx.PartialTarget)
 		})
 		t.Run("default", func(t *testing.T) {
 			t.Setenv("GGOPPC64", "power9")
 			require.NoError(t, pipe.Run(ctx))
-			require.Equal(t, "linux_ppc64_power9", ctx.PartialTarget)
+			require.Equal(t, "linux-ppc64-power9", ctx.PartialTarget)
 		})
 	})
 	t.Run("custom GGORISCV64", func(t *testing.T) {
@@ -177,12 +177,12 @@ func TestRun(t *testing.T) {
 		t.Setenv("GGOARCH", "riscv64")
 		t.Run("default", func(t *testing.T) {
 			require.NoError(t, pipe.Run(ctx))
-			require.Equal(t, "linux_riscv64", ctx.PartialTarget)
+			require.Equal(t, "linux-riscv64", ctx.PartialTarget)
 		})
 		t.Run("default", func(t *testing.T) {
 			t.Setenv("GGORISCV64", "rva22u64")
 			require.NoError(t, pipe.Run(ctx))
-			require.Equal(t, "linux_riscv64_rva22u64", ctx.PartialTarget)
+			require.Equal(t, "linux-riscv64-rva22u64", ctx.PartialTarget)
 		})
 	})
 	t.Run("using runtime", func(t *testing.T) {
@@ -192,7 +192,7 @@ func TestRun(t *testing.T) {
 		}, testctx.Partial)
 
 		require.NoError(t, pipe.Run(ctx))
-		target := fmt.Sprintf("%s_%s", runtime.GOOS, runtime.GOARCH)
+		target := fmt.Sprintf("%s-%s", runtime.GOOS, runtime.GOARCH)
 		require.Equal(t, target, ctx.PartialTarget)
 	})
 

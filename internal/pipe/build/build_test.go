@@ -36,7 +36,7 @@ func (f fakeTarget) String() string {
 
 // Fields implements build.Target.
 func (f fakeTarget) Fields() map[string]string {
-	os, arch, _ := strings.Cut(f.target, "_")
+	os, arch, _ := strings.Cut(f.target, "-")
 	return map[string]string{
 		tmpl.KeyOS:   os,
 		tmpl.KeyArch: arch,
@@ -111,7 +111,7 @@ func TestBuild(t *testing.T) {
 			Commit:     "123",
 		}))
 
-	require.NoError(t, buildTarget(ctx, ctx.Config.Builds[0], "darwin_amd64"))
+	require.NoError(t, buildTarget(ctx, ctx.Config.Builds[0], "darwin-amd64"))
 }
 
 func TestRunPipe(t *testing.T) {
@@ -126,7 +126,7 @@ func TestRunPipe(t *testing.T) {
 					Flags:   []string{"-v"},
 					Ldflags: []string{"-X main.test=testing"},
 				},
-				Targets: []string{"linux_amd64"},
+				Targets: []string{"linux-amd64"},
 			},
 		},
 	}, testctx.WithCurrentTag("2.4.5"))
@@ -164,7 +164,7 @@ func TestRunFullPipe(t *testing.T) {
 						{Cmd: testlib.Touch("post_{{ .Env.THE_OS}}")},
 					},
 				},
-				Targets: []string{"linux_amd64"},
+				Targets: []string{"linux-amd64"},
 			},
 		},
 		Dist: folder,
@@ -179,7 +179,7 @@ func TestRunFullPipe(t *testing.T) {
 	require.FileExists(t, pre)
 	require.FileExists(t, postOS)
 	require.FileExists(t, preOS)
-	require.FileExists(t, filepath.Join(folder, "build1_linux_amd64", "testing"))
+	require.FileExists(t, filepath.Join(folder, "build1_linux-amd64", "testing"))
 }
 
 func TestRunFullPipeFail(t *testing.T) {
@@ -204,7 +204,7 @@ func TestRunFullPipeFail(t *testing.T) {
 						{Cmd: testlib.Touch(post)},
 					},
 				},
-				Targets: []string{"linux_amd64"},
+				Targets: []string{"linux-amd64"},
 			},
 		},
 	}
@@ -223,7 +223,7 @@ func TestRunPipeFailingHooks(t *testing.T) {
 				Builder: "fake",
 				Binary:  "hooks",
 				Hooks:   config.BuildHookConfig{},
-				Targets: []string{"linux_amd64"},
+				Targets: []string{"linux-amd64"},
 			},
 		},
 	}
@@ -305,6 +305,39 @@ func TestDefaultExpandEnv(t *testing.T) {
 	require.NoError(t, Pipe{}.Default(ctx))
 	env := ctx.Config.Builds[0].Env[0]
 	require.Equal(t, "XFOO=bar_FOOBAR", env)
+}
+
+func TestDefaultDeprecatedTargetSeparator(t *testing.T) {
+	t.Run("legacy underscore", func(t *testing.T) {
+		ctx := testctx.WrapWithCfg(t.Context(), config.Project{
+			ProjectName: "foo",
+			Builds: []config.Build{
+				{Targets: []string{"linux_amd64", "darwin_arm64"}},
+			},
+		})
+		require.NoError(t, Pipe{}.Default(ctx))
+		require.True(t, ctx.Deprecated)
+	})
+	t.Run("new hyphen", func(t *testing.T) {
+		ctx := testctx.WrapWithCfg(t.Context(), config.Project{
+			ProjectName: "foo",
+			Builds: []config.Build{
+				{Targets: []string{"linux-amd64", "darwin-arm64"}},
+			},
+		})
+		require.NoError(t, Pipe{}.Default(ctx))
+		require.False(t, ctx.Deprecated)
+	})
+	t.Run("first class aliases allowed", func(t *testing.T) {
+		ctx := testctx.WrapWithCfg(t.Context(), config.Project{
+			ProjectName: "foo",
+			Builds: []config.Build{
+				{Targets: []string{"go_first_class", "go_118_first_class"}},
+			},
+		})
+		require.NoError(t, Pipe{}.Default(ctx))
+		require.False(t, ctx.Deprecated)
+	})
 }
 
 func TestDefaultEmptyBuild(t *testing.T) {
@@ -452,47 +485,47 @@ func TestSkipBuildTmpl(t *testing.T) {
 }
 
 func TestExtDarwin(t *testing.T) {
-	require.Empty(t, extFor("darwin_amd64", config.BuildDetails{}))
-	require.Empty(t, extFor("darwin_arm64", config.BuildDetails{}))
-	require.Empty(t, extFor("darwin_amd64", config.BuildDetails{}))
-	require.Equal(t, ".dylib", extFor("darwin_amd64", config.BuildDetails{Buildmode: "c-shared"}))
-	require.Equal(t, ".dylib", extFor("darwin_arm64", config.BuildDetails{Buildmode: "c-shared"}))
-	require.Equal(t, ".a", extFor("darwin_amd64", config.BuildDetails{Buildmode: "c-archive"}))
-	require.Equal(t, ".a", extFor("darwin_arm64", config.BuildDetails{Buildmode: "c-archive"}))
+	require.Empty(t, extFor("darwin-amd64", config.BuildDetails{}))
+	require.Empty(t, extFor("darwin-arm64", config.BuildDetails{}))
+	require.Empty(t, extFor("darwin-amd64", config.BuildDetails{}))
+	require.Equal(t, ".dylib", extFor("darwin-amd64", config.BuildDetails{Buildmode: "c-shared"}))
+	require.Equal(t, ".dylib", extFor("darwin-arm64", config.BuildDetails{Buildmode: "c-shared"}))
+	require.Equal(t, ".a", extFor("darwin-amd64", config.BuildDetails{Buildmode: "c-archive"}))
+	require.Equal(t, ".a", extFor("darwin-arm64", config.BuildDetails{Buildmode: "c-archive"}))
 }
 
 func TestExtLinux(t *testing.T) {
-	require.Empty(t, extFor("linux_amd64", config.BuildDetails{}))
-	require.Empty(t, extFor("linux_386", config.BuildDetails{}))
-	require.Empty(t, extFor("linux_amd64", config.BuildDetails{}))
-	require.Equal(t, ".so", extFor("linux_amd64", config.BuildDetails{Buildmode: "c-shared"}))
-	require.Equal(t, ".so", extFor("linux_386", config.BuildDetails{Buildmode: "c-shared"}))
-	require.Equal(t, ".a", extFor("linux_amd64", config.BuildDetails{Buildmode: "c-archive"}))
-	require.Equal(t, ".a", extFor("linux_386", config.BuildDetails{Buildmode: "c-archive"}))
+	require.Empty(t, extFor("linux-amd64", config.BuildDetails{}))
+	require.Empty(t, extFor("linux-386", config.BuildDetails{}))
+	require.Empty(t, extFor("linux-amd64", config.BuildDetails{}))
+	require.Equal(t, ".so", extFor("linux-amd64", config.BuildDetails{Buildmode: "c-shared"}))
+	require.Equal(t, ".so", extFor("linux-386", config.BuildDetails{Buildmode: "c-shared"}))
+	require.Equal(t, ".a", extFor("linux-amd64", config.BuildDetails{Buildmode: "c-archive"}))
+	require.Equal(t, ".a", extFor("linux-386", config.BuildDetails{Buildmode: "c-archive"}))
 }
 
 func TestExtWindows(t *testing.T) {
-	require.Equal(t, ".exe", extFor("windows_amd64", config.BuildDetails{}))
-	require.Equal(t, ".exe", extFor("windows_386", config.BuildDetails{}))
-	require.Equal(t, ".exe", extFor("windows_amd64", config.BuildDetails{}))
-	require.Equal(t, ".dll", extFor("windows_amd64", config.BuildDetails{Buildmode: "c-shared"}))
-	require.Equal(t, ".dll", extFor("windows_386", config.BuildDetails{Buildmode: "c-shared"}))
-	require.Equal(t, ".lib", extFor("windows_amd64", config.BuildDetails{Buildmode: "c-archive"}))
-	require.Equal(t, ".lib", extFor("windows_386", config.BuildDetails{Buildmode: "c-archive"}))
+	require.Equal(t, ".exe", extFor("windows-amd64", config.BuildDetails{}))
+	require.Equal(t, ".exe", extFor("windows-386", config.BuildDetails{}))
+	require.Equal(t, ".exe", extFor("windows-amd64", config.BuildDetails{}))
+	require.Equal(t, ".dll", extFor("windows-amd64", config.BuildDetails{Buildmode: "c-shared"}))
+	require.Equal(t, ".dll", extFor("windows-386", config.BuildDetails{Buildmode: "c-shared"}))
+	require.Equal(t, ".lib", extFor("windows-amd64", config.BuildDetails{Buildmode: "c-archive"}))
+	require.Equal(t, ".lib", extFor("windows-386", config.BuildDetails{Buildmode: "c-archive"}))
 }
 
 func TestExtWasm(t *testing.T) {
-	require.Equal(t, ".wasm", extFor("js_wasm", config.BuildDetails{}))
+	require.Equal(t, ".wasm", extFor("js-wasm", config.BuildDetails{}))
 	require.Equal(t, ".wasm", extFor("wasip1_wasm", config.BuildDetails{}))
 	require.Equal(t, ".wasm", extFor("wasip1_wasm", config.BuildDetails{Buildmode: "c-shared"}))
 }
 
 func TestExtOthers(t *testing.T) {
-	require.Empty(t, extFor("linux_amd64", config.BuildDetails{}))
-	require.Empty(t, extFor("linuxwin_386", config.BuildDetails{}))
+	require.Empty(t, extFor("linux-amd64", config.BuildDetails{}))
+	require.Empty(t, extFor("linuxwin-386", config.BuildDetails{}))
 	require.Empty(t, extFor("winasdasd_sad", config.BuildDetails{}))
 	require.Equal(t, ".so", extFor("aix_amd64", config.BuildDetails{Buildmode: "c-shared"}))
-	require.Equal(t, ".a", extFor("android_386", config.BuildDetails{Buildmode: "c-archive"}))
+	require.Equal(t, ".a", extFor("android-386", config.BuildDetails{Buildmode: "c-archive"}))
 	require.Equal(t, ".so", extFor("winasdasd_sad", config.BuildDetails{Buildmode: "c-shared"}))
 }
 
@@ -522,7 +555,7 @@ func TestBuild_hooksKnowGoosGoarch(t *testing.T) {
 		Goos:    []string{"linux"},
 		Binary:  "testing-goos-goarch.v{{.Version}}",
 		Targets: []string{
-			"linux_amd64",
+			"linux-amd64",
 		},
 		Hooks: config.BuildHookConfig{
 			Pre: []config.Hook{
@@ -554,9 +587,9 @@ func TestPipeOnBuild_hooksRunPerTarget(t *testing.T) {
 		Builder: "fake",
 		Binary:  "testing.v{{.Version}}",
 		Targets: []string{
-			"linux_amd64",
-			"darwin_amd64",
-			"windows_amd64",
+			"linux-amd64",
+			"darwin-amd64",
+			"windows-amd64",
 		},
 		Hooks: config.BuildHookConfig{
 			Pre: []config.Hook{
@@ -576,12 +609,12 @@ func TestPipeOnBuild_hooksRunPerTarget(t *testing.T) {
 	g := semerrgroup.New(ctx.Parallelism)
 	runPipeOnBuild(ctx, g, build)
 	require.NoError(t, g.Wait())
-	require.FileExists(t, filepath.Join(tmpDir, "pre-hook-linux_amd64"))
-	require.FileExists(t, filepath.Join(tmpDir, "pre-hook-darwin_amd64"))
-	require.FileExists(t, filepath.Join(tmpDir, "pre-hook-windows_amd64"))
-	require.FileExists(t, filepath.Join(tmpDir, "post-hook-linux_amd64"))
-	require.FileExists(t, filepath.Join(tmpDir, "post-hook-darwin_amd64"))
-	require.FileExists(t, filepath.Join(tmpDir, "post-hook-windows_amd64"))
+	require.FileExists(t, filepath.Join(tmpDir, "pre-hook-linux-amd64"))
+	require.FileExists(t, filepath.Join(tmpDir, "pre-hook-darwin-amd64"))
+	require.FileExists(t, filepath.Join(tmpDir, "pre-hook-windows-amd64"))
+	require.FileExists(t, filepath.Join(tmpDir, "post-hook-linux-amd64"))
+	require.FileExists(t, filepath.Join(tmpDir, "post-hook-darwin-amd64"))
+	require.FileExists(t, filepath.Join(tmpDir, "post-hook-windows-amd64"))
 }
 
 func TestPipeOnBuild_invalidBinaryTpl(t *testing.T) {
@@ -589,7 +622,7 @@ func TestPipeOnBuild_invalidBinaryTpl(t *testing.T) {
 		Builder: "fake",
 		Binary:  "testing.v{{.XYZ}}",
 		Targets: []string{
-			"linux_amd64",
+			"linux-amd64",
 		},
 	}
 	ctx := testctx.WrapWithCfg(t.Context(), config.Project{
@@ -618,12 +651,12 @@ func TestBuildOptionsForTarget(t *testing.T) {
 				ID:     "testid",
 				Binary: "testbinary",
 				Targets: []string{
-					"linux_amd64",
+					"linux-amd64",
 				},
 			},
 			expectedOpts: api.Options{
 				Name: "testbinary",
-				Path: filepath.Join(tmpDir, "testid_linux_amd64_v1", "testbinary"),
+				Path: filepath.Join(tmpDir, "testid_linux-amd64-v1", "testbinary"),
 			},
 		},
 		{
@@ -632,12 +665,12 @@ func TestBuildOptionsForTarget(t *testing.T) {
 				ID:     "testid",
 				Binary: "testbinary_{{.Os}}_{{.Arch}}",
 				Targets: []string{
-					"linux_amd64",
+					"linux-amd64",
 				},
 			},
 			expectedOpts: api.Options{
 				Name: "testbinary_linux_amd64",
-				Path: filepath.Join(tmpDir, "testid_linux_amd64_v1", "testbinary_linux_amd64"),
+				Path: filepath.Join(tmpDir, "testid_linux-amd64-v1", "testbinary_linux_amd64"),
 			},
 		},
 		{
@@ -646,7 +679,7 @@ func TestBuildOptionsForTarget(t *testing.T) {
 				ID:     "testid",
 				Binary: "distpath/{{.Os}}/{{.Arch}}/testbinary",
 				Targets: []string{
-					"linux_amd64",
+					"linux-amd64",
 				},
 				NoUniqueDistDir: `{{ printf "true"}}`,
 			},
@@ -661,13 +694,13 @@ func TestBuildOptionsForTarget(t *testing.T) {
 				ID:     "testid",
 				Binary: "testbinary",
 				Targets: []string{
-					"linux_amd64",
+					"linux-amd64",
 				},
 				NoUniqueDistDir: `{{ printf "false"}}`,
 			},
 			expectedOpts: api.Options{
 				Name: "testbinary",
-				Path: filepath.Join(tmpDir, "testid_linux_amd64_v1", "testbinary"),
+				Path: filepath.Join(tmpDir, "testid_linux-amd64-v1", "testbinary"),
 			},
 		},
 		{
@@ -676,12 +709,12 @@ func TestBuildOptionsForTarget(t *testing.T) {
 				ID:     "testid",
 				Binary: "testbinary",
 				Targets: []string{
-					"linux_arm_6",
+					"linux-arm-6",
 				},
 			},
 			expectedOpts: api.Options{
 				Name: "testbinary",
-				Path: filepath.Join(tmpDir, "testid_linux_arm_6", "testbinary"),
+				Path: filepath.Join(tmpDir, "testid_linux-arm-6", "testbinary"),
 			},
 		},
 		{
@@ -690,12 +723,12 @@ func TestBuildOptionsForTarget(t *testing.T) {
 				ID:     "testid",
 				Binary: "testbinary",
 				Targets: []string{
-					"linux_mips_softfloat",
+					"linux-mips-softfloat",
 				},
 			},
 			expectedOpts: api.Options{
 				Name: "testbinary",
-				Path: filepath.Join(tmpDir, "testid_linux_mips_softfloat", "testbinary"),
+				Path: filepath.Join(tmpDir, "testid_linux-mips-softfloat", "testbinary"),
 			},
 		},
 		{
@@ -704,12 +737,12 @@ func TestBuildOptionsForTarget(t *testing.T) {
 				ID:     "testid",
 				Binary: "testbinary",
 				Targets: []string{
-					"linux_amd64_v3",
+					"linux-amd64-v3",
 				},
 			},
 			expectedOpts: api.Options{
 				Name: "testbinary",
-				Path: filepath.Join(tmpDir, "testid_linux_amd64_v3", "testbinary"),
+				Path: filepath.Join(tmpDir, "testid_linux-amd64-v3", "testbinary"),
 			},
 		},
 	}
@@ -751,7 +784,7 @@ func TestRunHookFailWithLogs(t *testing.T) {
 						{Cmd: "sh -c 'echo foo; exit 1'"},
 					},
 				},
-				Targets: []string{"linux_amd64"},
+				Targets: []string{"linux-amd64"},
 			},
 		},
 	}

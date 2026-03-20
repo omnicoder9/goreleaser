@@ -942,7 +942,7 @@ func TestRunPipeBinaryRelease(t *testing.T) {
 		testctx.WithVersion("1.2.1"),
 		testctx.WithCurrentTag("v1.2.1"))
 
-	path := filepath.Join(folder, "dist/foo_darwin_all/foo")
+	path := filepath.Join(folder, "dist/foo_darwin-all/foo")
 	ctx.Artifacts.Add(&artifact.Artifact{
 		Name:   "foo_macos",
 		Path:   path,
@@ -995,7 +995,7 @@ func TestRunPipePullRequest(t *testing.T) {
 		testctx.WithVersion("1.2.1"),
 		testctx.WithCurrentTag("v1.2.1"))
 
-	path := filepath.Join(folder, "dist/foo_darwin_all/foo")
+	path := filepath.Join(folder, "dist/foo_darwin-all/foo")
 	ctx.Artifacts.Add(&artifact.Artifact{
 		Name:   "foo_macos",
 		Path:   path,

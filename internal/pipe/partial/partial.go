@@ -48,6 +48,7 @@ var archExtraEnvs = map[string][]string{
 	"mips64le": {"GGOMIPS", "GOMIPS"},
 	"mipsle":   {"GGOMIPS", "GOMIPS"},
 	"ppc64":    {"GGOPPC64", "GOPPC64"},
+	"ppc64le":  {"GGOPPC64", "GOPPC64"},
 	"riscv64":  {"GGORISCV64", "GORISCV64"},
 }
 
@@ -55,15 +56,15 @@ func getGoEnvFilter() string {
 	goos := cmp.Or(os.Getenv("GGOOS"), os.Getenv("GOOS"), runtime.GOOS)
 	goarch := cmp.Or(os.Getenv("GGOARCH"), os.Getenv("GOARCH"), runtime.GOARCH)
 
-	target := goos + "_" + goarch
+	target := goos + "-" + goarch
 	for suffix, keys := range archExtraEnvs {
-		if !strings.HasSuffix(target, "_"+suffix) {
+		if !strings.HasSuffix(target, "-"+suffix) {
 			continue
 		}
 		var sb strings.Builder
 		for _, key := range keys {
 			if env := os.Getenv(key); env != "" {
-				sb.WriteString("_" + env)
+				sb.WriteString("-" + env)
 				break
 			}
 		}

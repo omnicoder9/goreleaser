@@ -124,6 +124,14 @@ func buildWithDefaults(ctx *context.Context, build config.Build) (config.Build, 
 	for k, v := range build.Env {
 		build.Env[k] = os.ExpandEnv(v)
 	}
+	if build.Builder == "go" {
+		for _, t := range build.Targets {
+			if strings.Contains(t, "_") && !strings.HasPrefix(t, "go_") {
+				deprecate.NoticeCustom(ctx, "builds.targets", "{{ .Property }} for go builds should use '-' as a separator (e.g. 'linux-amd64'), the '_' form is deprecated, check {{ .URL }} for more info")
+				break
+			}
+		}
+	}
 	return builders.For(build.Builder).WithDefaults(build)
 }
 
